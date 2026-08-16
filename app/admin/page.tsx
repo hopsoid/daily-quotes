@@ -12,7 +12,14 @@ export default async function AdminOverviewPage() {
     db.backgroundImage.count(),
     getTodayPayload(),
   ]);
+  const pinnedBackground = today.quote
+    ? await db.backgroundImage.findFirst({
+        where: { quotes: { some: { id: today.quote.id } } },
+      })
+    : null;
 
+  const customBackgroundName =
+    pinnedBackground?.label ?? pinnedBackground?.url.split("/").pop() ?? "custom image";
   const backgroundDescription =
     today.background.kind === "gradient"
       ? "Gradient fallback"
@@ -20,7 +27,7 @@ export default async function AdminOverviewPage() {
         ? `Unsplash${today.background.credit ? ` — ${today.background.credit}` : ""}`
         : today.background.kind === "picsum"
           ? "Picsum (auto-fetched)"
-          : `Custom image — ${today.background.url.split("/").pop()}`;
+          : `Custom image — ${customBackgroundName}`;
 
   return (
     <div className="space-y-10">

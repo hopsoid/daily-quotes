@@ -45,6 +45,7 @@ export async function POST(request: Request) {
 
   const tags = tagsToJson(normalizeTagInput(String(form?.get("tags") ?? "")));
   const isFavorite = form?.get("isFavorite") === "on";
+  const label = String(form?.get("label") ?? "").trim().slice(0, 80) || null;
 
   const filename = `${randomUUID()}${extension}`;
   const uploadDir = path.join(process.cwd(), "public", "uploads");
@@ -55,6 +56,7 @@ export async function POST(request: Request) {
     data: {
       source: "CUSTOM_UPLOAD",
       url: `/uploads/${filename}`,
+      label,
       tags,
       isFavorite,
       photographerName: String(form?.get("photographerName") ?? "") || null,

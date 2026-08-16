@@ -42,7 +42,7 @@ export function BackgroundUpload() {
 
   return (
     <form ref={formRef} onSubmit={submit} className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+      <div className="grid gap-4 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
         <label className="block">
           <span className="mb-1.5 block font-sans text-xs uppercase tracking-widest text-white/60">
             Image (JPEG/PNG/WebP/AVIF, ≤10 MB)
@@ -54,6 +54,12 @@ export function BackgroundUpload() {
             required
             className={`${FIELD} file:mr-3 file:rounded-md file:border-0 file:bg-white/10 file:px-3 file:py-1.5 file:font-sans file:text-xs file:text-white`}
           />
+        </label>
+        <label className="block">
+          <span className="mb-1.5 block font-sans text-xs uppercase tracking-widest text-white/60">
+            Name
+          </span>
+          <input name="label" placeholder="Alpine sunset" className={FIELD} />
         </label>
         <label className="block">
           <span className="mb-1.5 block font-sans text-xs uppercase tracking-widest text-white/60">

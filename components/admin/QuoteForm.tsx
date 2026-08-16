@@ -31,10 +31,12 @@ export function QuoteForm({
   backgrounds,
 }: {
   values: QuoteFormValues;
-  backgrounds: { id: string; label: string }[];
+  backgrounds: { id: string; label: string; url: string }[];
 }) {
   const [state, formAction, pending] = useActionState<QuoteFormState, FormData>(saveQuote, null);
   const [scheduleType, setScheduleType] = useState(values.scheduleType);
+  const [pinnedId, setPinnedId] = useState(values.customBackgroundId ?? "");
+  const pinned = backgrounds.find((bg) => bg.id === pinnedId);
 
   return (
     // Re-key on the quote identity so switching ?edit= targets remounts the
@@ -133,25 +135,38 @@ export function QuoteForm({
         </div>
       )}
 
-      <label className="block max-w-md">
-        <span className={LABEL}>Pinned background — manual override</span>
-        <select
-          name="customBackgroundId"
-          defaultValue={values.customBackgroundId ?? ""}
-          className={FIELD}
-        >
-          <option value="">Auto — tag matching, then Picsum/gradient</option>
-          {backgrounds.map((bg) => (
-            <option key={bg.id} value={bg.id}>
-              {bg.label}
-            </option>
-          ))}
-        </select>
-        <span className="mt-1.5 block font-sans text-xs text-white/40">
-          Pinning always wins; otherwise uploaded backgrounds matching the
-          quote tags are used before any auto-fetch.
-        </span>
-      </label>
+      <div className="block max-w-md">
+        <label className="block">
+          <span className={LABEL}>Pinned background — manual override</span>
+          <select
+            name="customBackgroundId"
+            value={pinnedId}
+            onChange={(event) => setPinnedId(event.target.value)}
+            className={FIELD}
+          >
+            <option value="">Auto — tag matching, then Picsum/gradient</option>
+            {backgrounds.map((bg) => (
+              <option key={bg.id} value={bg.id}>
+                {bg.label}
+              </option>
+            ))}
+          </select>
+          <span className="mt-1.5 block font-sans text-xs text-white/40">
+            Pinning always wins; otherwise uploaded backgrounds matching the
+            quote tags are used before any auto-fetch.
+          </span>
+        </label>
+        {pinned && (
+          <div className="mt-3">
+            {/* eslint-disable-next-line @next/next/no-img-element -- admin preview of a runtime-uploaded file */}
+            <img
+              src={pinned.url}
+              alt={pinned.label}
+              className="h-24 w-full rounded-lg border border-white/10 object-cover"
+            />
+          </div>
+        )}
+      </div>
 
       {state?.error && (
         <p className="rounded-lg border border-rose-400/30 bg-rose-400/10 px-3 py-2 font-sans text-sm text-rose-300">

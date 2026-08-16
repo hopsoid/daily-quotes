@@ -15,6 +15,7 @@ export async function updateBackground(formData: FormData): Promise<void> {
   await db.backgroundImage.update({
     where: { id },
     data: {
+      label: String(formData.get("label") ?? "").trim().slice(0, 80) || null,
       tags: tagsToJson(normalizeTagInput(String(formData.get("tags") ?? ""))),
       isFavorite: formData.get("isFavorite") === "on",
     },

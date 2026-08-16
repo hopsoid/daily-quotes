@@ -19,10 +19,31 @@ const EMPTY: QuoteFormValues = {
   customBackgroundId: null,
 };
 
-function backgroundLabel(url: string, tags: string): string {
-  const file = url.split("/").pop() ?? url;
-  const parsed = parseTags(tags);
-  return parsed.length > 0 ? `${file} (${parsed.join(", ")})` : file;
+function uploadedAgo(date: Date): string {
+  const days = Math.floor((Date.now() - date.getTime()) / 86_400_000);
+  if (days <= 0) return "today";
+  if (days === 1) return "yesterday";
+  if (days < 30) return `${days} days ago`;
+  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
+/** Dropdown text: admin name, tags, and upload date — never the UUID filename. */
+function backgroundLabel(background: {
+  url: string;
+  label: string | null;
+  tags: string;
+  createdAt: Date;
+}): string {
+  const parts: string[] = [];
+  if (background.label) parts.push(background.label);
+  const tags = parseTags(background.tags);
+  if (tags.length > 0) parts.push(tags.join(", "));
+  if (parts.length === 0) {
+    const file = background.url.split("/").pop() ?? background.url;
+    parts.push(`${file.slice(0, 8)}…`); // unnamed + untagged: shortened id as last resort
+  }
+  parts.push(uploadedAgo(background.createdAt));
+  return parts.join(" · ");
 }
 
 export default async function QuotesPage({
@@ -55,7 +76,8 @@ export default async function QuotesPage({
 
   const backgroundOptions = backgrounds.map((b) => ({
     id: b.id,
-    label: backgroundLabel(b.url, b.tags),
+    label: backgroundLabel(b),
+    url: b.url,
   }));
 
   return (

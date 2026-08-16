@@ -41,6 +41,7 @@ model BackgroundImage {
   id               String   @id @default(uuid())
   source           ImageSource
   url              String
+  label            String?  // Admin-facing name, e.g. "Alpine sunset"
   blurHash         String?
   photographerName String?
   photographerUrl  String?

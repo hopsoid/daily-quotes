@@ -44,6 +44,17 @@ export default async function BackgroundsPage() {
                   <input type="hidden" name="id" value={background.id} />
                   <label className="block">
                     <span className="mb-1 block font-sans text-xs uppercase tracking-widest text-white/50">
+                      Name
+                    </span>
+                    <input
+                      name="label"
+                      defaultValue={background.label ?? ""}
+                      placeholder="Shown when pinning to a quote"
+                      className={FIELD}
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="mb-1 block font-sans text-xs uppercase tracking-widest text-white/50">
                       Tags
                     </span>
                     <input
@@ -67,22 +78,25 @@ export default async function BackgroundsPage() {
                       />
                       Favorite
                     </label>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="submit"
-                        className="flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 font-sans text-xs text-white/70 transition-colors hover:border-white/40 hover:text-white"
-                      >
-                        <Save className="h-3.5 w-3.5" />
-                        Save
-                      </button>
-                      <DeleteButton
-                        action={deleteBackground}
-                        id={background.id}
-                        label="this background"
-                      />
-                    </div>
+                    <button
+                      type="submit"
+                      className="flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 font-sans text-xs text-white/70 transition-colors hover:border-white/40 hover:text-white"
+                    >
+                      <Save className="h-3.5 w-3.5" />
+                      Save
+                    </button>
                   </div>
                 </form>
+                {/* Sibling, never nested — a <form> inside the update form
+                    would be dropped by the HTML parser and its submit button
+                    would fall through to the update action. */}
+                <div className="mt-3">
+                  <DeleteButton
+                    action={deleteBackground}
+                    id={background.id}
+                    label="this background"
+                  />
+                </div>
               </div>
             ))}
           </div>
