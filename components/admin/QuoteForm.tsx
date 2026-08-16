@@ -37,7 +37,9 @@ export function QuoteForm({
   const [scheduleType, setScheduleType] = useState(values.scheduleType);
 
   return (
-    <form action={formAction} className="space-y-5">
+    // Re-key on the quote identity so switching ?edit= targets remounts the
+    // uncontrolled inputs with the new quote's values.
+    <form key={values.id ?? "new"} action={formAction} className="space-y-5">
       {values.id && <input type="hidden" name="id" value={values.id} />}
       <input type="hidden" name="scheduleType" value={scheduleType} />
 

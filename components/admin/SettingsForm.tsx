@@ -42,8 +42,19 @@ export function SettingsForm({
   const languageVoices = voices.filter((voice) => voice.lang === language);
   const ttsSupported = typeof window !== "undefined" && "speechSynthesis" in window;
 
+  // Inputs are uncontrolled (defaultValue), which React only applies at
+  // mount — re-key the form on the saved values so the post-save re-render
+  // remounts it showing exactly what the server now holds.
+  const formKey = [
+    values.adminTimezone,
+    values.refreshTime,
+    values.ttsLanguage,
+    values.ttsVoice ?? "",
+    values.picsumEnabled,
+  ].join("|");
+
   return (
-    <form action={formAction} className="space-y-6">
+    <form key={formKey} action={formAction} className="space-y-6">
       <div className="grid gap-6 sm:grid-cols-2">
         <label className="block">
           <span className={LABEL}>Timezone</span>
@@ -125,7 +136,13 @@ export function SettingsForm({
         </span>
       </label>
 
-      {state?.error && (
+      {state && "ok" in state && (
+        <p className="rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 font-sans text-sm text-emerald-300">
+          Settings saved — the display picks them up within a minute.
+        </p>
+      )}
+
+      {state && "error" in state && (
         <p className="rounded-lg border border-rose-400/30 bg-rose-400/10 px-3 py-2 font-sans text-sm text-rose-300">
           {state.error}
         </p>

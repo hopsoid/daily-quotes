@@ -5,7 +5,7 @@ import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { isValidRefreshTime, isValidTimezone } from "@/lib/validation";
 
-export type SettingsFormState = { error: string } | null;
+export type SettingsFormState = { ok: true } | { error: string } | null;
 
 const BCP47_RE = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
 
@@ -18,7 +18,8 @@ export async function updateSettings(
   const adminTimezone = String(formData.get("adminTimezone") ?? "");
   if (!isValidTimezone(adminTimezone)) return { error: "Invalid timezone." };
 
-  const refreshTime = String(formData.get("refreshTime") ?? "");
+  // Some browsers submit time inputs as HH:MM:SS — keep the HH:MM prefix.
+  const refreshTime = String(formData.get("refreshTime") ?? "").trim().slice(0, 5);
   if (!isValidRefreshTime(refreshTime)) return { error: "Refresh time must be HH:mm." };
 
   const ttsLanguage = String(formData.get("ttsLanguage") ?? "");
@@ -37,5 +38,5 @@ export async function updateSettings(
 
   revalidatePath("/admin/settings");
   revalidatePath("/");
-  return null;
+  return { ok: true };
 }
