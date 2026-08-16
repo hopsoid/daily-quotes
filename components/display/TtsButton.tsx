@@ -10,29 +10,54 @@ const PILL =
 const subscribeNoop = () => () => undefined;
 const ttsSupported = () => typeof window !== "undefined" && "speechSynthesis" in window;
 
-function pickVoice(
+/**
+ * An utterance that ends faster than this didn't really speak. macOS lists
+ * on-demand/novelty voices (e.g. "Daniel (French (France))") that enumerate
+ * with localService=true yet synthesize pure silence — start→end lands in
+ * the tens-to-hundreds of ms even for full sentences, while real speech
+ * never runs faster than roughly 60ms per character. 25ms/char (floored and
+ * capped) splits the two populations with a wide margin on both sides.
+ */
+function silentEndThresholdMs(textLength: number): number {
+  return Math.min(2_000, Math.max(500, textLength * 25));
+}
+
+/**
+ * Ordered voice candidates: the admin-pinned voice first, then exact-lang
+ * matches with stock (non-parenthesized) names before novelty variants,
+ * then any base-language voice.
+ */
+function voiceCandidates(
   voices: SpeechSynthesisVoice[],
   voiceName: string | null | undefined,
   language: string,
-): SpeechSynthesisVoice | null {
-  if (voiceName) {
-    const byName = voices.find((v) => v.name === voiceName);
-    if (byName) return byName;
-  }
+): SpeechSynthesisVoice[] {
+  const out: SpeechSynthesisVoice[] = [];
+  const seen = new Set<string>();
+  const push = (voice: SpeechSynthesisVoice | undefined | null) => {
+    if (voice && !seen.has(voice.name)) {
+      seen.add(voice.name);
+      out.push(voice);
+    }
+  };
+
+  if (voiceName) push(voices.find((v) => v.name === voiceName));
+
   const base = language.split("-")[0];
-  return (
-    voices.find((v) => v.lang === language) ??
-    voices.find((v) => v.lang.startsWith(`${base}-`)) ??
-    voices.find((v) => v.lang.startsWith(base)) ??
-    null
-  );
+  const exact = voices.filter((v) => v.lang === language);
+  exact
+    .slice()
+    .sort((a, b) => Number(/\(/.test(a.name)) - Number(/\(/.test(b.name)))
+    .forEach(push);
+  voices.filter((v) => v.lang.startsWith(`${base}-`) || v.lang.startsWith(base)).forEach(push);
+  return out;
 }
 
 /**
  * Some engines (notably Chrome on macOS) return an empty voice list until
  * their speech subsystem warms up, and speak() then silently no-ops. Wait
  * briefly for voices — but only when the list is empty, so the normal path
- * stays synchronous inside the click gesture (Safari requires that).
+ * stays synchronous inside the click gesture.
  */
 function waitForVoices(synth: SpeechSynthesis): Promise<void> {
   if (synth.getVoices().length > 0) return Promise.resolve();
@@ -48,9 +73,9 @@ function waitForVoices(synth: SpeechSynthesis): Promise<void> {
 
 /**
  * Audio readout via the Web Speech API (PRD §3C) using the admin-configured
- * BCP-47 language tag and optional voice name. Click toggles speech; the
- * button is hidden entirely when the browser lacks speechSynthesis. Speech
- * failures surface as an inline message instead of dying silently.
+ * BCP-47 language tag and optional voice name. Voices that enumerate but
+ * synthesize silence (common for on-demand macOS variants) are detected by
+ * their near-instant end event and skipped automatically.
  */
 export function TtsButton({
   text,
@@ -67,6 +92,8 @@ export function TtsButton({
   const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
   // Chrome GCs unreferenced utterances mid-speech, silently — hold a ref.
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  // Bumped when the user stops playback; in-flight trials check it.
+  const stopEpochRef = useRef(0);
 
   // Voice list loads asynchronously in most engines — keep a live cache.
   useEffect(() => {
@@ -85,50 +112,75 @@ export function TtsButton({
 
   if (!supported) return null;
 
-  const toggle = () => {
-    void (async () => {
-      const synth = window.speechSynthesis;
-
-      if (synth.speaking || synth.pending) {
-        synth.cancel();
-        setSpeaking(false);
-        return;
-      }
-
-      setError(null);
-      await waitForVoices(synth);
-      voicesRef.current = synth.getVoices();
-
-      const voice = pickVoice(voicesRef.current, voiceName, language);
-      if (!voice && voicesRef.current.length === 0) {
-        setError("No voices available in this browser");
-        return;
-      }
-
+  /** Speak once; resolves with the measured duration (0 when it never started). */
+  const attempt = (synth: SpeechSynthesis, voice: SpeechSynthesisVoice | null) =>
+    new Promise<{ durationMs: number; error?: string }>((resolve) => {
       const utterance = new SpeechSynthesisUtterance(text);
       // Prefer the concrete voice's own lang tag so engines don't reject a
       // mismatch between utterance.lang and the chosen voice.
       utterance.lang = voice?.lang ?? language;
       if (voice) utterance.voice = voice;
-      utterance.onstart = () => setSpeaking(true);
+      let startAt: number | null = null;
+      utterance.onstart = () => {
+        startAt = performance.now();
+        setSpeaking(true);
+      };
       utterance.onend = () => {
-        setSpeaking(false);
         utteranceRef.current = null;
+        resolve({ durationMs: startAt === null ? 0 : performance.now() - startAt });
       };
       utterance.onerror = (event) => {
-        setSpeaking(false);
         utteranceRef.current = null;
-        setError(
-          event.error === "not-allowed"
-            ? "Speech blocked by the browser"
-            : "Speech unavailable",
-        );
+        resolve({ durationMs: 0, error: event.error });
       };
       utteranceRef.current = utterance;
-      // Note: no cancel() before speak() — cancelling while idle races the
-      // engine in Chrome and the utterance never plays.
-      synth.speak(utterance);
-      setSpeaking(true); // optimistic; onstart confirms
+      synth.cancel();
+      // Chrome races a same-tick speak() after cancel() — defer one tick.
+      setTimeout(() => synth.speak(utterance), 30);
+    });
+
+  const stop = () => {
+    stopEpochRef.current += 1;
+    window.speechSynthesis.cancel();
+    setSpeaking(false);
+  };
+
+  const toggle = () => {
+    void (async () => {
+      const synth = window.speechSynthesis;
+      if (speaking || synth.speaking || synth.pending) {
+        stop();
+        return;
+      }
+
+      setError(null);
+      const epoch = ++stopEpochRef.current;
+      await waitForVoices(synth);
+      voicesRef.current = synth.getVoices();
+
+      const candidates = voiceCandidates(voicesRef.current, voiceName, language);
+      if (candidates.length === 0) {
+        setError("No voices available in this browser");
+        return;
+      }
+      const threshold = silentEndThresholdMs(text.length);
+
+      for (const voice of candidates) {
+        if (stopEpochRef.current !== epoch) return; // user pressed stop
+        const result = await attempt(synth, voice);
+        if (stopEpochRef.current !== epoch) return;
+        if (result.error === "canceled" || result.error === "interrupted") return;
+        if (!result.error && result.durationMs >= threshold) {
+          setSpeaking(false);
+          return; // spoke successfully
+        }
+        console.warn(
+          `[tts] voice "${voice.name}" produced no audio${result.error ? ` (${result.error})` : ""} — trying next voice`,
+        );
+      }
+
+      setSpeaking(false);
+      setError(`No working ${language} voice on this device — pick another in Settings`);
     })();
   };
 
