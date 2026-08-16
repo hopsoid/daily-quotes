@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import { Inter, Playfair_Display } from "next/font/google";
 import "./globals.css";
 
+// Both are variable fonts — a single woff2 per family covers every weight
+// (including the font-medium used on sans controls), so nothing is preloaded
+// that the page won't actually paint with.
 const playfair = Playfair_Display({
   variable: "--font-playfair",
   subsets: ["latin"],
-  style: ["normal", "italic"],
-  weight: ["400", "500", "600", "700", "800", "900"],
 });
 
 const inter = Inter({
