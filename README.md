@@ -1,11 +1,85 @@
 # Daily Quotes — Digital Signage
 
-A high-aesthetic daily quote display for desktop, mobile, and dedicated signage
-kiosks, with an admin dashboard for quote scheduling, background images, TTS
-configuration, and refresh-timezone settings.
+A high-aesthetic daily-quote display for desktop, mobile, and dedicated signage
+kiosks (e.g. Xibo fullscreen), with an admin dashboard for quote scheduling,
+background images, text-to-speech, and refresh-timezone settings.
 
 Built from the specs in [`specs/PRD.md`](specs/PRD.md) and
-[`specs/DESIGN_SPEC.md`](specs/DESIGN_SPEC.md).
+[`specs/DESIGN_SPEC.md`](specs/DESIGN_SPEC.md). Stack: Next.js 16 (App Router,
+React 19), Tailwind CSS v4, Motion (Framer Motion), Prisma 7 + SQLite,
+Iron-Session.
 
-> **Status: scaffold phase.** Full setup instructions arrive as the build-out
-> completes. Requirements for now: Node 24+, npm 11+.
+## Setup
+
+Requires Node 24+ and npm 11+.
+
+```bash
+npm install                      # also runs `prisma generate` via postinstall
+
+cp .env.example .env             # then edit:
+```
+
+| Variable | Notes |
+| --- | --- |
+| `DATABASE_URL` | SQLite file path relative to the project root (`file:./prisma/dev.db`) |
+| `SESSION_SECRET` | **≥32 chars** — generate with `openssl rand -base64 32` |
+| `ADMIN_USERNAME` / `ADMIN_PASSWORD` | Single-admin dashboard credentials |
+| `UNSPLASH_ACCESS_KEY` | Optional. Without it, unmatched quotes fall back to built-in gradients |
+
+```bash
+npm run db:push                  # create/sync the SQLite schema
+npm run db:seed                  # idempotent sample quotes + settings
+npm run dev                      # http://localhost:3000
+```
+
+The admin dashboard lives at `/admin` (sign in at `/login`).
+
+## Production
+
+```bash
+npm run build && npm start
+```
+
+Notes for kiosk/signage deployment:
+
+- **Wake lock and fullscreen** require a secure context — `localhost` or HTTPS.
+  Plain-HTTP LAN IPs will skip the wake lock (a console warning explains why).
+- **Uploads are stored on local disk** (`public/uploads/`) — deploy somewhere
+  with a writable filesystem, not an ephemeral/read-only host.
+- The display re-checks `/api/today` at the admin-configured refresh time (in
+  the admin's timezone) and crossfades to the new quote without a reload.
+
+## How the daily quote is chosen
+
+1. A quote scheduled for today (`SPECIFIC_DATE`, or a `DATE_RANGE` covering it)
+   wins; otherwise the favorite pool; otherwise the general pool. Random picks
+   are deterministic per day, so every visitor sees the same quote.
+2. The background follows a tag-matching chain: the quote's assigned custom
+   image → custom uploads matching **all** quote tags → any tag overlap →
+   favorite uploads → Unsplash search (if configured) → a deterministic
+   gradient.
+
+## Scripts
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` / `build` / `start` | Develop, build, serve |
+| `npm run db:push` | Sync the Prisma schema to SQLite |
+| `npm run db:seed` | Idempotent seed (safe to re-run) |
+| `npm run db:studio` | Browse data in Prisma Studio |
+| `npm run lint` | ESLint |
+
+## Project layout
+
+```
+app/(public)/        the signage display (/)
+app/login, app/admin admin dashboard (quotes, backgrounds, settings)
+app/api/today        JSON payload the display refreshes against
+app/api/upvote       upvote with a per-window cookie lock
+app/api/auth/*       login/logout
+app/api/admin/uploads  background image uploads
+components/display/  display page components (typography engine, pills, TTS…)
+components/admin/    dashboard forms
+lib/                 schedule/matching engines, db, auth, tags, validation
+prisma/              schema + seed (db file lives here, gitignored)
+```
