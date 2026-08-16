@@ -29,9 +29,28 @@ function pickVoice(
 }
 
 /**
+ * Some engines (notably Chrome on macOS) return an empty voice list until
+ * their speech subsystem warms up, and speak() then silently no-ops. Wait
+ * briefly for voices — but only when the list is empty, so the normal path
+ * stays synchronous inside the click gesture (Safari requires that).
+ */
+function waitForVoices(synth: SpeechSynthesis): Promise<void> {
+  if (synth.getVoices().length > 0) return Promise.resolve();
+  return new Promise((resolve) => {
+    const done = () => {
+      synth.removeEventListener("voiceschanged", done);
+      resolve();
+    };
+    synth.addEventListener("voiceschanged", done);
+    setTimeout(done, 1_000);
+  });
+}
+
+/**
  * Audio readout via the Web Speech API (PRD §3C) using the admin-configured
  * BCP-47 language tag and optional voice name. Click toggles speech; the
- * button is hidden entirely when the browser lacks speechSynthesis.
+ * button is hidden entirely when the browser lacks speechSynthesis. Speech
+ * failures surface as an inline message instead of dying silently.
  */
 export function TtsButton({
   text,
@@ -44,6 +63,7 @@ export function TtsButton({
 }) {
   const supported = useSyncExternalStore(subscribeNoop, ttsSupported, () => false);
   const [speaking, setSpeaking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
   // Chrome GCs unreferenced utterances mid-speech, silently — hold a ref.
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
@@ -66,39 +86,71 @@ export function TtsButton({
   if (!supported) return null;
 
   const toggle = () => {
-    const synth = window.speechSynthesis;
-    if (synth.speaking) {
-      synth.cancel();
-      setSpeaking(false);
-      return;
-    }
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = language;
-    const voice = pickVoice(voicesRef.current, voiceName, language);
-    if (voice) utterance.voice = voice;
-    utterance.onend = () => {
-      setSpeaking(false);
-      utteranceRef.current = null;
-    };
-    utterance.onerror = () => {
-      setSpeaking(false);
-      utteranceRef.current = null;
-    };
-    utteranceRef.current = utterance;
-    synth.cancel();
-    synth.speak(utterance);
-    setSpeaking(true);
+    void (async () => {
+      const synth = window.speechSynthesis;
+
+      if (synth.speaking || synth.pending) {
+        synth.cancel();
+        setSpeaking(false);
+        return;
+      }
+
+      setError(null);
+      await waitForVoices(synth);
+      voicesRef.current = synth.getVoices();
+
+      const voice = pickVoice(voicesRef.current, voiceName, language);
+      if (!voice && voicesRef.current.length === 0) {
+        setError("No voices available in this browser");
+        return;
+      }
+
+      const utterance = new SpeechSynthesisUtterance(text);
+      // Prefer the concrete voice's own lang tag so engines don't reject a
+      // mismatch between utterance.lang and the chosen voice.
+      utterance.lang = voice?.lang ?? language;
+      if (voice) utterance.voice = voice;
+      utterance.onstart = () => setSpeaking(true);
+      utterance.onend = () => {
+        setSpeaking(false);
+        utteranceRef.current = null;
+      };
+      utterance.onerror = (event) => {
+        setSpeaking(false);
+        utteranceRef.current = null;
+        setError(
+          event.error === "not-allowed"
+            ? "Speech blocked by the browser"
+            : "Speech unavailable",
+        );
+      };
+      utteranceRef.current = utterance;
+      // Note: no cancel() before speak() — cancelling while idle races the
+      // engine in Chrome and the utterance never plays.
+      synth.speak(utterance);
+      setSpeaking(true); // optimistic; onstart confirms
+    })();
   };
 
   return (
-    <button
-      type="button"
-      onClick={toggle}
-      aria-label={speaking ? "Stop reading aloud" : "Read quote aloud"}
-      className={`${PILL} ${speaking ? "bg-white/20" : ""}`}
-    >
-      <Headphones className={`h-4 w-4 ${speaking ? "animate-pulse" : ""}`} />
-      {speaking ? "Stop" : "Listen"}
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={toggle}
+        aria-label={speaking ? "Stop reading aloud" : "Read quote aloud"}
+        className={`${PILL} ${speaking ? "bg-white/20" : ""}`}
+      >
+        <Headphones className={`h-4 w-4 ${speaking ? "animate-pulse" : ""}`} />
+        {speaking ? "Stop" : "Listen"}
+      </button>
+      {error && (
+        <span
+          role="alert"
+          className="rounded-full border border-rose-400/30 bg-rose-400/10 px-3 py-2 font-sans text-xs text-rose-200"
+        >
+          {error}
+        </span>
+      )}
+    </>
   );
 }
