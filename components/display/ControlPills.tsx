@@ -77,7 +77,7 @@ export function ControlPills({
       </div>
 
       {quote && (
-        <div className="absolute bottom-6 left-6 flex items-center gap-3">
+        <div className="pointer-events-auto absolute bottom-6 left-6 flex items-center gap-3">
           <TtsButton
             text={quote.content}
             language={settings.ttsLanguage}

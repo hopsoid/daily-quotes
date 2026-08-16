@@ -45,6 +45,8 @@ export function TtsButton({
   const supported = useSyncExternalStore(subscribeNoop, ttsSupported, () => false);
   const [speaking, setSpeaking] = useState(false);
   const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
+  // Chrome GCs unreferenced utterances mid-speech, silently — hold a ref.
+  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
 
   // Voice list loads asynchronously in most engines — keep a live cache.
   useEffect(() => {
@@ -74,8 +76,15 @@ export function TtsButton({
     utterance.lang = language;
     const voice = pickVoice(voicesRef.current, voiceName, language);
     if (voice) utterance.voice = voice;
-    utterance.onend = () => setSpeaking(false);
-    utterance.onerror = () => setSpeaking(false);
+    utterance.onend = () => {
+      setSpeaking(false);
+      utteranceRef.current = null;
+    };
+    utterance.onerror = () => {
+      setSpeaking(false);
+      utteranceRef.current = null;
+    };
+    utteranceRef.current = utterance;
     synth.cancel();
     synth.speak(utterance);
     setSpeaking(true);
