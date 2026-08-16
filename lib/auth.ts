@@ -36,15 +36,11 @@ export async function isAdmin(): Promise<boolean> {
   return (await getSession()).isLoggedIn === true;
 }
 
-/** Guard for admin pages/layouts (redirects unauthenticated visitors). */
+/**
+ * Guard for admin pages/layouts AND server actions — layouts only protect
+ * rendering, so every action re-checks. redirect() throws the special
+ * NEXT_REDIRECT signal, which works identically from both contexts.
+ */
 export async function requireAdmin(): Promise<void> {
   if (!(await isAdmin())) redirect("/login");
-}
-
-/**
- * Guard for server actions — layout guards only protect rendering, not
- * direct action POSTs. Throws so the action never executes.
- */
-export async function assertAdminAction(): Promise<void> {
-  if (!(await isAdmin())) throw new Error("Unauthorized");
 }
