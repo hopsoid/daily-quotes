@@ -4,10 +4,12 @@ import { parseTags } from "@/lib/tags";
 import { pickIndex, storedDateToDay } from "@/lib/schedule";
 import { gradientForCycle } from "@/lib/gradients";
 import { searchUnsplash } from "@/lib/unsplash";
+import { PICSUM_CREDIT, picsumUrlFor } from "@/lib/picsum";
 
 export type TodayBackground =
   | { kind: "custom"; url: string; credit: string | null }
   | { kind: "unsplash"; url: string; credit: string | null }
+  | { kind: "picsum"; url: string; credit: string | null }
   | { kind: "gradient"; gradient: string; credit: null };
 
 /**
@@ -38,10 +40,14 @@ export async function resolveQuoteOfDay(cycleKey: string): Promise<Quote | null>
 
 /**
  * Background for a quote, loose tag matching chain (PRD §3A):
- * assigned custom → all-tags match → any-tag match → favorite customs →
- * Unsplash → deterministic gradient.
+ * assigned custom (manual override) → all-tags match → any-tag match →
+ * favorite customs → Unsplash → Picsum auto-fetch → deterministic gradient.
  */
-export async function resolveBackground(quote: Quote, cycleKey: string): Promise<TodayBackground> {
+export async function resolveBackground(
+  quote: Quote,
+  cycleKey: string,
+  options: { picsumEnabled: boolean } = { picsumEnabled: true },
+): Promise<TodayBackground> {
   const customs = await db.backgroundImage.findMany({
     where: { source: "CUSTOM_UPLOAD" },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
@@ -74,6 +80,15 @@ export async function resolveBackground(quote: Quote, cycleKey: string): Promise
   const photo = await searchUnsplash(quoteTags[0] ?? "minimal landscape", cycleKey);
   if (photo) {
     return { kind: "unsplash", url: photo.url, credit: photo.photographerName };
+  }
+
+  // Keyless auto-fetch: a seeded picsum photo, stable for the day.
+  if (options.picsumEnabled) {
+    return {
+      kind: "picsum",
+      url: picsumUrlFor(`${cycleKey}:${quote.id}`),
+      credit: PICSUM_CREDIT,
+    };
   }
 
   return { kind: "gradient", gradient: gradientForCycle(cycleKey), credit: null };

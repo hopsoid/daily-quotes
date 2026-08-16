@@ -18,7 +18,9 @@ export default async function AdminOverviewPage() {
       ? "Gradient fallback"
       : today.background.kind === "unsplash"
         ? `Unsplash${today.background.credit ? ` — ${today.background.credit}` : ""}`
-        : `Custom image — ${today.background.url.split("/").pop()}`;
+        : today.background.kind === "picsum"
+          ? "Picsum (auto-fetched)"
+          : `Custom image — ${today.background.url.split("/").pop()}`;
 
   return (
     <div className="space-y-10">

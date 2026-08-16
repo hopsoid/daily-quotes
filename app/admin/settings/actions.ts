@@ -26,8 +26,9 @@ export async function updateSettings(
 
   // Voice names are per-browser; the server stores the chosen string as-is.
   const ttsVoice = String(formData.get("ttsVoice") ?? "").trim() || null;
+  const picsumEnabled = formData.get("picsumEnabled") === "on";
 
-  const data = { adminTimezone, refreshTime, ttsLanguage, ttsVoice };
+  const data = { adminTimezone, refreshTime, ttsLanguage, ttsVoice, picsumEnabled };
   await db.systemSettings.upsert({
     where: { id: 1 },
     update: data,

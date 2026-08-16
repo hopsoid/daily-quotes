@@ -28,6 +28,7 @@ model SystemSettings {
   refreshTime   String   @default("00:00") // HH:mm format
   ttsLanguage   String   @default("en-US")
   ttsVoice      String?
+  picsumEnabled Boolean  @default(true)
   updatedAt     DateTime @updatedAt
 }
 

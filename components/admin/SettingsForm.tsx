@@ -14,7 +14,13 @@ export function SettingsForm({
 }: {
   timezones: string[];
   languages: string[];
-  values: { adminTimezone: string; refreshTime: string; ttsLanguage: string; ttsVoice: string | null };
+  values: {
+    adminTimezone: string;
+    refreshTime: string;
+    ttsLanguage: string;
+    ttsVoice: string | null;
+    picsumEnabled: boolean;
+  };
 }) {
   const [state, formAction, pending] = useActionState<SettingsFormState, FormData>(
     updateSettings,
@@ -100,6 +106,24 @@ export function SettingsForm({
           </select>
         </label>
       </div>
+
+      <label className="flex items-start gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3">
+        <input
+          type="checkbox"
+          name="picsumEnabled"
+          defaultChecked={values.picsumEnabled}
+          className="mt-0.5 h-4 w-4 accent-white"
+        />
+        <span className="font-sans text-sm text-white/80">
+          Auto-fetch backgrounds from Picsum
+          <span className="mt-0.5 block text-xs text-white/50">
+            When no uploaded background matches a quote by tags, fetch a random
+            photo from picsum.photos (no API key). Uncheck to fall back to
+            built-in gradients. Uploaded and pinned backgrounds always take
+            priority.
+          </span>
+        </span>
+      </label>
 
       {state?.error && (
         <p className="rounded-lg border border-rose-400/30 bg-rose-400/10 px-3 py-2 font-sans text-sm text-rose-300">

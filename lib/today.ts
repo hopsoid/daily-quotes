@@ -36,7 +36,7 @@ export async function getTodayPayload(): Promise<TodayPayload> {
 
   const quote = await resolveQuoteOfDay(cycleKey);
   const background = quote
-    ? await resolveBackground(quote, cycleKey)
+    ? await resolveBackground(quote, cycleKey, { picsumEnabled: settings.picsumEnabled })
     : { kind: "gradient" as const, gradient: gradientForCycle(cycleKey), credit: null };
 
   return {

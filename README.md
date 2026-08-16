@@ -55,9 +55,11 @@ Notes for kiosk/signage deployment:
    wins; otherwise the favorite pool; otherwise the general pool. Random picks
    are deterministic per day, so every visitor sees the same quote.
 2. The background follows a tag-matching chain: the quote's assigned custom
-   image → custom uploads matching **all** quote tags → any tag overlap →
-   favorite uploads → Unsplash search (if configured) → a deterministic
-   gradient.
+   image (**manual override** — pin one on the quote form) → custom uploads
+   matching **all** quote tags → any tag overlap → favorite uploads →
+   Unsplash search (if configured) → **auto-fetch from picsum.photos** (seeded
+   per day+quote, keyless; toggle in Settings) → a deterministic gradient.
+   Uploaded backgrounds always win over auto-fetch.
 
 ## Scripts
 

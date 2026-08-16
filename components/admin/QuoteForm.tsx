@@ -132,19 +132,23 @@ export function QuoteForm({
       )}
 
       <label className="block max-w-md">
-        <span className={LABEL}>Custom background</span>
+        <span className={LABEL}>Pinned background — manual override</span>
         <select
           name="customBackgroundId"
           defaultValue={values.customBackgroundId ?? ""}
           className={FIELD}
         >
-          <option value="">Match by tags / fallback chain</option>
+          <option value="">Auto — tag matching, then Picsum/gradient</option>
           {backgrounds.map((bg) => (
             <option key={bg.id} value={bg.id}>
               {bg.label}
             </option>
           ))}
         </select>
+        <span className="mt-1.5 block font-sans text-xs text-white/40">
+          Pinning always wins; otherwise uploaded backgrounds matching the
+          quote tags are used before any auto-fetch.
+        </span>
       </label>
 
       {state?.error && (

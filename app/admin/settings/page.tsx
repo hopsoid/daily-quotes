@@ -32,6 +32,7 @@ export default async function SettingsPage() {
           refreshTime: settings.refreshTime,
           ttsLanguage: settings.ttsLanguage,
           ttsVoice: settings.ttsVoice,
+          picsumEnabled: settings.picsumEnabled,
         }}
       />
     </section>
