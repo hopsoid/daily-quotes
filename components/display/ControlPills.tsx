@@ -2,8 +2,10 @@
 
 import { useSyncExternalStore } from "react";
 import Link from "next/link";
-import { Headphones, Heart, Settings } from "lucide-react";
+import { Settings } from "lucide-react";
 import { FullscreenButton } from "./FullscreenButton";
+import { TtsButton } from "./TtsButton";
+import { UpvoteButton } from "./UpvoteButton";
 import type { TodayQuote, TodaySettings } from "@/lib/today";
 
 const PILL =
@@ -74,16 +76,16 @@ export function ControlPills({
         <FullscreenButton />
       </div>
 
-      <div className="absolute bottom-6 left-6 flex items-center gap-3">
-        <button type="button" disabled className={`${PILL} cursor-not-allowed opacity-60`}>
-          <Headphones className="h-4 w-4" />
-          Listen
-        </button>
-        <button type="button" disabled className={`${PILL} cursor-not-allowed opacity-60`}>
-          <Heart className="h-4 w-4" />
-          {quote ? quote.upvotes : 0}
-        </button>
-      </div>
+      {quote && (
+        <div className="absolute bottom-6 left-6 flex items-center gap-3">
+          <TtsButton
+            text={quote.content}
+            language={settings.ttsLanguage}
+            voiceName={settings.ttsVoice}
+          />
+          <UpvoteButton quoteId={quote.id} initialCount={quote.upvotes} />
+        </div>
+      )}
 
       <div className="pointer-events-auto absolute bottom-6 right-6">
         <Link href="/admin" className={PILL}>
