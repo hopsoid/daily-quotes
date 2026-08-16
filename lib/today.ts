@@ -3,6 +3,7 @@ import { getScheduleInfo } from "@/lib/schedule";
 import { resolveQuoteOfDay, resolveBackground, type TodayBackground } from "@/lib/matching";
 import { parseTags } from "@/lib/tags";
 import { gradientForCycle } from "@/lib/gradients";
+import { getWeather, type TodayWeather } from "@/lib/weather";
 
 export type TodayQuote = {
   id: string;
@@ -22,6 +23,7 @@ export type TodaySettings = {
 export type TodayPayload = {
   quote: TodayQuote | null;
   background: TodayBackground;
+  weather: TodayWeather | null;
   settings: TodaySettings;
   nextRefreshAt: number;
 };
@@ -35,9 +37,12 @@ export async function getTodayPayload(): Promise<TodayPayload> {
   );
 
   const quote = await resolveQuoteOfDay(cycleKey);
-  const background = quote
-    ? await resolveBackground(quote, cycleKey, { picsumEnabled: settings.picsumEnabled })
-    : { kind: "gradient" as const, gradient: gradientForCycle(cycleKey), credit: null };
+  const [background, weather] = await Promise.all([
+    quote
+      ? resolveBackground(quote, cycleKey, { picsumEnabled: settings.picsumEnabled })
+      : Promise.resolve({ kind: "gradient" as const, gradient: gradientForCycle(cycleKey), credit: null }),
+    getWeather(settings),
+  ]);
 
   return {
     quote: quote
@@ -50,6 +55,7 @@ export async function getTodayPayload(): Promise<TodayPayload> {
         }
       : null,
     background,
+    weather,
     settings: {
       adminTimezone: settings.adminTimezone,
       refreshTime: settings.refreshTime,

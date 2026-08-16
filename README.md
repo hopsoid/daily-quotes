@@ -61,6 +61,14 @@ Notes for kiosk/signage deployment:
    per day+quote, keyless; toggle in Settings) → a deterministic gradient.
    Uploaded backgrounds always win over auto-fetch.
 
+## Weather
+
+The display shows today's high/low beside the clock when a location is
+configured in **Settings → Weather**. Data comes from
+[Open-Meteo](https://open-meteo.com) — no API key. The location text is
+geocoded on save (typos are rejected); leave it empty to hide the weather
+pill. Forecasts are cached server-side for 30 minutes.
+
 ## Scripts
 
 | Command | Purpose |

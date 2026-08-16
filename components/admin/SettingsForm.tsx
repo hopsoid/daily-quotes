@@ -20,6 +20,8 @@ export function SettingsForm({
     ttsLanguage: string;
     ttsVoice: string | null;
     picsumEnabled: boolean;
+    weatherLocation: string | null;
+    weatherUnits: string;
   };
 }) {
   const [state, formAction, pending] = useActionState<SettingsFormState, FormData>(
@@ -51,6 +53,8 @@ export function SettingsForm({
     values.ttsLanguage,
     values.ttsVoice ?? "",
     values.picsumEnabled,
+    values.weatherLocation ?? "",
+    values.weatherUnits,
   ].join("|");
 
   return (
@@ -135,6 +139,30 @@ export function SettingsForm({
           </span>
         </span>
       </label>
+
+      <div className="space-y-5 rounded-xl border border-white/10 bg-white/5 p-5">
+        <p className="font-sans text-xs uppercase tracking-widest text-white/50">Weather</p>
+        <label className="block">
+          <span className={LABEL}>Location</span>
+          <input
+            name="weatherLocation"
+            defaultValue={values.weatherLocation ?? ""}
+            placeholder="City name, e.g. Paris — leave empty to disable"
+            className={FIELD}
+          />
+          <span className="mt-1.5 block font-sans text-xs text-white/40">
+            Resolved against Open-Meteo geocoding when saved; the daily high
+            and low show beside the clock on the display.
+          </span>
+        </label>
+        <label className="block max-w-48">
+          <span className={LABEL}>Units</span>
+          <select name="weatherUnits" defaultValue={values.weatherUnits} className={FIELD}>
+            <option value="celsius">Celsius (°C)</option>
+            <option value="fahrenheit">Fahrenheit (°F)</option>
+          </select>
+        </label>
+      </div>
 
       {state && "ok" in state && (
         <p className="rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 font-sans text-sm text-emerald-300">

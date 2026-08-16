@@ -29,6 +29,11 @@ model SystemSettings {
   ttsLanguage   String   @default("en-US")
   ttsVoice      String?
   picsumEnabled Boolean  @default(true)
+  // Weather via Open-Meteo; null location hides the weather pill.
+  weatherLocation  String?
+  weatherLatitude  Float?
+  weatherLongitude Float?
+  weatherUnits     String   @default("celsius") // celsius | fahrenheit
   updatedAt     DateTime @updatedAt
 }
 

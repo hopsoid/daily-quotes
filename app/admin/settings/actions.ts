@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { geocodeLocation } from "@/lib/weather";
 import { isValidRefreshTime, isValidTimezone } from "@/lib/validation";
 
 export type SettingsFormState = { ok: true } | { error: string } | null;
@@ -29,7 +30,46 @@ export async function updateSettings(
   const ttsVoice = String(formData.get("ttsVoice") ?? "").trim() || null;
   const picsumEnabled = formData.get("picsumEnabled") === "on";
 
-  const data = { adminTimezone, refreshTime, ttsLanguage, ttsVoice, picsumEnabled };
+  // Weather: resolve the location text to coordinates at save time. An
+  // unchanged location keeps its stored coordinates (no geocode round-trip
+  // and immune to geocoder outages); empty clears/hides the weather pill.
+  const weatherUnits = formData.get("weatherUnits") === "fahrenheit" ? "fahrenheit" : "celsius";
+  const weatherInput = String(formData.get("weatherLocation") ?? "").trim();
+  const current = await db.systemSettings.findUnique({ where: { id: 1 } });
+
+  let weatherLocation: string | null = null;
+  let weatherLatitude: number | null = null;
+  let weatherLongitude: number | null = null;
+
+  if (weatherInput) {
+    const unchanged =
+      current?.weatherLocation === weatherInput && current?.weatherLatitude !== null;
+    if (unchanged && current) {
+      weatherLocation = current.weatherLocation;
+      weatherLatitude = current.weatherLatitude;
+      weatherLongitude = current.weatherLongitude;
+    } else {
+      const geo = await geocodeLocation(weatherInput);
+      if (!geo) {
+        return { error: `Couldn't find a place called "${weatherInput}" — try "City, Country".` };
+      }
+      weatherLocation = geo.name;
+      weatherLatitude = geo.latitude;
+      weatherLongitude = geo.longitude;
+    }
+  }
+
+  const data = {
+    adminTimezone,
+    refreshTime,
+    ttsLanguage,
+    ttsVoice,
+    picsumEnabled,
+    weatherLocation,
+    weatherLatitude,
+    weatherLongitude,
+    weatherUnits,
+  };
   await db.systemSettings.upsert({
     where: { id: 1 },
     update: data,

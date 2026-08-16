@@ -28,7 +28,7 @@ const POLL_INTERVAL_MS = 60_000;
 
 export function DisplayClient({ initial }: { initial: TodayPayload }) {
   const [payload, setPayload] = useState(initial);
-  const { quote, background, settings } = payload;
+  const { quote, background, weather, settings } = payload;
 
   const cursorIdle = useIdle(CURSOR_IDLE_MS);
   const pillsIdle = useIdle(PILLS_IDLE_MS);
@@ -108,7 +108,7 @@ export function DisplayClient({ initial }: { initial: TodayPayload }) {
           pillsIdle ? "invisible opacity-0" : "opacity-100"
         }`}
       >
-        <ControlPills quote={quote} settings={settings} />
+        <ControlPills quote={quote} settings={settings} weather={weather} />
       </div>
     </main>
   );

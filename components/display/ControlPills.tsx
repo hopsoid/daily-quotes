@@ -2,11 +2,22 @@
 
 import { useSyncExternalStore } from "react";
 import Link from "next/link";
-import { Settings } from "lucide-react";
+import {
+  Cloud,
+  CloudDrizzle,
+  CloudFog,
+  CloudLightning,
+  CloudRain,
+  CloudSnow,
+  CloudSun,
+  Settings,
+  Sun,
+} from "lucide-react";
 import { FullscreenButton } from "./FullscreenButton";
 import { TtsButton } from "./TtsButton";
 import { UpvoteButton } from "./UpvoteButton";
 import type { TodayQuote, TodaySettings } from "@/lib/today";
+import type { TodayWeather, WeatherIconName } from "@/lib/weather";
 
 const PILL =
   "flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2.5 font-sans text-sm text-white backdrop-blur-md transition-colors hover:bg-white/20";
@@ -55,21 +66,53 @@ function AdminClock({ timezone }: { timezone: string }) {
   );
 }
 
+const WEATHER_ICONS: Record<WeatherIconName, typeof Sun> = {
+  sun: Sun,
+  "cloud-sun": CloudSun,
+  cloud: Cloud,
+  fog: CloudFog,
+  drizzle: CloudDrizzle,
+  rain: CloudRain,
+  snow: CloudSnow,
+  thunder: CloudLightning,
+};
+
+/** Today's high/low beside the clock (DESIGN_SPEC §3 "Time / Weather Info"). */
+function WeatherPill({ weather }: { weather: TodayWeather | null }) {
+  if (!weather) return null;
+  const Icon = WEATHER_ICONS[weather.icon];
+  return (
+    <div
+      className={`${PILL} pointer-events-none`}
+      title={`Weather for ${weather.location}`}
+    >
+      <Icon className="h-4 w-4" />
+      <span className="font-medium">
+        {weather.tempMax}° / {weather.tempMin}°
+      </span>
+      <span className="text-white/60">{weather.condition}</span>
+    </div>
+  );
+}
+
 /**
- * Interactive overlay per DESIGN_SPEC §3. Listen/Upvote become functional in
- * the TTS/upvote chunk; they render inert-but-visible here.
+ * Interactive overlay per DESIGN_SPEC §3: time/weather top-left, fullscreen
+ * top-right, Listen/Upvote bottom-left, admin link bottom-right.
  */
 export function ControlPills({
   quote,
   settings,
+  weather,
 }: {
   quote: TodayQuote | null;
   settings: TodaySettings;
+  weather: TodayWeather | null;
 }) {
   return (
     <div className="pointer-events-none absolute inset-0 z-20">
-      <div className="absolute left-6 top-6">
+      <div className="absolute left-6 top-6 flex flex-wrap items-center gap-3">
         <AdminClock timezone={settings.adminTimezone} />
+        <WeatherPill weather={weather} />
       </div>
 
       <div className="pointer-events-auto absolute right-6 top-6">

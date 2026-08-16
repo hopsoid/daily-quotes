@@ -33,6 +33,8 @@ export default async function SettingsPage() {
           ttsLanguage: settings.ttsLanguage,
           ttsVoice: settings.ttsVoice,
           picsumEnabled: settings.picsumEnabled,
+          weatherLocation: settings.weatherLocation,
+          weatherUnits: settings.weatherUnits,
         }}
       />
     </section>
