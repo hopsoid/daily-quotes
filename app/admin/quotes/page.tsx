@@ -5,6 +5,7 @@ import { parseTags } from "@/lib/tags";
 import { dayString } from "@/lib/validation";
 import { QuoteForm, type QuoteFormValues } from "@/components/admin/QuoteForm";
 import { DeleteButton } from "@/components/admin/DeleteButton";
+import { ImportQuotes } from "@/components/admin/ImportQuotes";
 import { deleteQuote } from "./actions";
 
 const EMPTY: QuoteFormValues = {
@@ -82,6 +83,11 @@ export default async function QuotesPage({
 
   return (
     <div className="space-y-10">
+      <section className="rounded-2xl border border-white/10 bg-white/5 p-6">
+        <h2 className="mb-4 font-serif text-2xl">Import from CSV</h2>
+        <ImportQuotes />
+      </section>
+
       <section>
         <div className="mb-4 flex items-baseline justify-between">
           <h2 className="font-serif text-2xl">

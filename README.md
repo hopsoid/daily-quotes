@@ -61,6 +61,16 @@ Notes for kiosk/signage deployment:
    per day+quote, keyless; toggle in Settings) → a deterministic gradient.
    Uploaded backgrounds always win over auto-fetch.
 
+## Importing quotes from CSV
+
+**Admin → Quotes → Import from CSV** bulk-loads quotes. The file needs a
+header row; `content` is required, `author`, `tags` (comma-separated), and
+`isFavorite` (true/false) are optional. Fields containing commas must be
+quoted (standard CSV — a downloadable template is on the page). With
+*Skip duplicates* on, rows matching an existing quote's content are ignored,
+as are repeats within the file. Rows with problems (e.g. missing content)
+are reported by line number and skipped without blocking the rest.
+
 ## Weather
 
 The display shows today's high/low beside the clock when a location is

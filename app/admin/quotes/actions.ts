@@ -6,6 +6,77 @@ import { db } from "@/lib/db";
 import type { ScheduleType } from "@/generated/prisma/client";
 import { normalizeTagInput, tagsToJson } from "@/lib/tags";
 import { dayToUtcMidnight, isScheduleType } from "@/lib/validation";
+import { mapQuoteRows, parseCsv } from "@/lib/csv";
+
+export type ImportResult =
+  | { ok: true; imported: number; skipped: number; errors: string[] }
+  | { error: string }
+  | null;
+
+const MAX_CSV_BYTES = 1_000_000;
+
+export async function importQuotes(
+  _prev: ImportResult,
+  formData: FormData,
+): Promise<ImportResult> {
+  await requireAdmin();
+
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) {
+    return { error: "Choose a CSV file first." };
+  }
+  if (file.size > MAX_CSV_BYTES) {
+    return { error: "File exceeds the 1 MB limit." };
+  }
+
+  const { fatal, results } = mapQuoteRows(parseCsv(await file.text()));
+  if (fatal) return { error: fatal };
+
+  const skipDuplicates = formData.get("skipDuplicates") === "on";
+  const existingKeys = skipDuplicates
+    ? new Set(
+        (await db.quote.findMany({ select: { content: true } })).map(
+          (q) => q.content.trim().toLowerCase(),
+        ),
+      )
+    : new Set();
+
+  const toCreate: {
+    content: string;
+    author: string | null;
+    tags: string;
+    isFavorite: boolean;
+  }[] = [];
+  const errors: string[] = [];
+  let skipped = 0;
+
+  for (const [index, result] of results.entries()) {
+    if ("error" in result) {
+      errors.push(`Row ${index + 2}: ${result.error}`);
+      continue;
+    }
+    const key = result.row.content.trim().toLowerCase();
+    if (skipDuplicates && existingKeys.has(key)) {
+      skipped += 1;
+      continue;
+    }
+    existingKeys.add(key); // also dedupes within the file
+    toCreate.push({
+      content: result.row.content,
+      author: result.row.author,
+      tags: tagsToJson(result.row.tags),
+      isFavorite: result.row.isFavorite,
+    });
+  }
+
+  if (toCreate.length > 0) {
+    await db.quote.createMany({ data: toCreate });
+  }
+
+  revalidatePath("/admin/quotes");
+  revalidatePath("/");
+  return { ok: true, imported: toCreate.length, skipped, errors: errors.slice(0, 5) };
+}
 
 export type QuoteFormState = { error: string } | null;
 
