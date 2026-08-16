@@ -1,0 +1,62 @@
+// Schema from specs/PRD.md §4, adapted for Prisma 7:
+// - driver-adapter SQLite setup (no url in datasource; see prisma.config.ts)
+// - generated client output is required in Prisma 7
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum ScheduleType {
+  RANDOM
+  SPECIFIC_DATE
+  DATE_RANGE
+}
+
+enum ImageSource {
+  UNSPLASH
+  CUSTOM_UPLOAD
+}
+
+model SystemSettings {
+  id            Int      @id @default(1)
+  adminTimezone String   @default("UTC")
+  refreshTime   String   @default("00:00") // HH:mm format
+  ttsLanguage   String   @default("en-US")
+  ttsVoice      String?
+  updatedAt     DateTime @updatedAt
+}
+
+model BackgroundImage {
+  id               String   @id @default(uuid())
+  source           ImageSource
+  url              String
+  blurHash         String?
+  photographerName String?
+  photographerUrl  String?
+  tags             String   // JSON array string
+  isFavorite       Boolean  @default(false)
+  quotes           Quote[]
+  createdAt        DateTime @default(now())
+}
+
+model Quote {
+  id                 String           @id @default(uuid())
+  content            String
+  author             String?
+  tags               String // JSON array string
+  isFavorite         Boolean          @default(false)
+  upvotes            Int              @default(0)
+  scheduleType       ScheduleType     @default(RANDOM)
+  scheduledDate      DateTime?
+  startDate          DateTime?
+  endDate            DateTime?
+  customBackgroundId String?
+  customBackground   BackgroundImage? @relation(fields: [customBackgroundId], references: [id])
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+}
