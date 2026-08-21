@@ -30,7 +30,7 @@ The quote auto-resizer must dynamically recalculate font sizes on mount, viewpor
 ## 3. Interface Overlay & Controls Layout
 
 +-----------------------------------------------------------------------+
-|  [Admin Time / Weather Info]                            [Fullscreen]  |
+|  [ Thursday, Aug 21  ☀ 26° ]                            [Fullscreen]  |
 |                                                                       |
 |                                                                       |
 |                     " High-impact auto-resized                        |
@@ -44,7 +44,7 @@ The quote auto-resizer must dynamically recalculate font sizes on mount, viewpor
 
 * **Interactive Pills**: Semi-transparent backdrop blur controls (`backdrop-blur-md bg-white/10 hover:bg-white/20 border border-white/20`).
 * **Pill Scaling**: Pills scale with the viewport (text `clamp(0.875rem, 1.1vw, 2rem)`, icons `1em`, corner offsets `clamp(1.5rem, 2vw, 4rem)`) so signage on wide screens gets proportionally larger chrome.
-* **Weather Pill**: Shows the configured city name beside the daily high/low.
+* **Date / Weather Meta Line**: Borderless serif line top-left (no pill chrome) — full weekday date in the admin timezone, then the weather icon and the day's high (e.g. `Thursday, Aug 21  ☀ 26°`); sun and cloud-sun icons read warm amber, and the text carries the quote's drop shadow for legibility.
 * **Inactivity Idle Mode**: Hide interactive UI pills after 10 seconds of mouse inactivity for pristine digital signage display; reveal on hover or touch.
 
 ---

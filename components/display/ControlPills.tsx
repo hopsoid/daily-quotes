@@ -17,6 +17,11 @@ import { FullscreenButton } from "./FullscreenButton";
 import { TtsButton } from "./TtsButton";
 import { UpvoteButton } from "./UpvoteButton";
 import {
+  META_GROUP_GAP,
+  META_ICON,
+  META_ICON_GAP,
+  META_SHADOW,
+  META_TEXT,
   PILL,
   PILL_GAP,
   PILL_ICON,
@@ -40,36 +45,24 @@ function clockSnapshot(): number {
   return clockCache.value;
 }
 
-/** Live clock in the admin's configured timezone (PRD/DESIGN_SPEC top-left). */
-function AdminClock({ timezone }: { timezone: string }) {
-  // Server snapshot is 0 → renders the "--:--" placeholder, avoiding any
-  // hydration mismatch; the real time appears on the first client tick.
+/** Live date in the admin's configured timezone (PRD/DESIGN_SPEC top-left). */
+function AdminDate({ timezone }: { timezone: string }) {
+  // Server snapshot is 0 → renders nothing, avoiding any hydration mismatch;
+  // the real date appears on the first client tick.
   const epoch = useSyncExternalStore(subscribeClock, clockSnapshot, () => 0);
   const now = epoch === 0 ? null : new Date(epoch);
 
-  const time = now
-    ? new Intl.DateTimeFormat("en-US", {
-        timeZone: timezone,
-        hour: "numeric",
-        minute: "2-digit",
-        hour12: true,
-      }).format(now)
-    : "--:--";
   const date = now
     ? new Intl.DateTimeFormat("en-US", {
         timeZone: timezone,
-        weekday: "short",
+        weekday: "long",
         month: "short",
         day: "numeric",
       }).format(now)
-    : "";
+    : null;
 
-  return (
-    <div className={`${PILL} pointer-events-none tabular-nums`} aria-live="off">
-      <span className="font-medium">{time}</span>
-      <span className="text-[0.85em] text-white/60">{date}</span>
-    </div>
-  );
+  if (!date) return null;
+  return <span className="tabular-nums">{date}</span>;
 }
 
 const WEATHER_ICONS: Record<WeatherIconName, typeof Sun> = {
@@ -83,28 +76,30 @@ const WEATHER_ICONS: Record<WeatherIconName, typeof Sun> = {
   thunder: CloudLightning,
 };
 
-/** Today's high/low beside the clock (DESIGN_SPEC §3 "Time / Weather Info"). */
-function WeatherPill({ weather }: { weather: TodayWeather | null }) {
+/** Sun-toned icons read warm against the white meta line; others stay white. */
+const WARM_ICON_TONE: Partial<Record<WeatherIconName, string>> = {
+  sun: "text-amber-300",
+  "cloud-sun": "text-amber-300",
+};
+
+/** Today's temperature beside the date (DESIGN_SPEC §3 "Date / Weather Info"). */
+function WeatherMeta({ weather }: { weather: TodayWeather | null }) {
   if (!weather) return null;
   const Icon = WEATHER_ICONS[weather.icon];
   return (
-    <div
-      className={`${PILL} pointer-events-none`}
+    <span
+      className={`flex items-center ${META_ICON_GAP}`}
       title={`Weather for ${weather.location}`}
     >
-      <Icon className={PILL_ICON} />
-      <span className="font-medium">
-        {weather.tempMax}° / {weather.tempMin}°
-      </span>
-      <span className="text-white/85">{weather.location.split(",")[0]?.trim()}</span>
-      <span className="text-white/60">{weather.condition}</span>
-    </div>
+      <Icon className={`${META_ICON} ${WARM_ICON_TONE[weather.icon] ?? ""}`} />
+      <span className="tabular-nums">{weather.tempMax}°</span>
+    </span>
   );
 }
 
 /**
- * Interactive overlay per DESIGN_SPEC §3: time/weather top-left, fullscreen
- * top-right, Listen/Upvote bottom-left, admin link bottom-right.
+ * Interactive overlay per DESIGN_SPEC §3: date/weather meta line top-left,
+ * fullscreen top-right, Listen/Upvote bottom-left, admin link bottom-right.
  */
 export function ControlPills({
   quote,
@@ -118,10 +113,10 @@ export function ControlPills({
   return (
     <div className="pointer-events-none absolute inset-0 z-20">
       <div
-        className={`absolute ${CORNER_LEFT} ${CORNER_TOP} flex flex-wrap items-center ${PILL_GAP}`}
+        className={`absolute ${CORNER_LEFT} ${CORNER_TOP} flex items-center ${META_GROUP_GAP} ${META_TEXT} ${META_SHADOW}`}
       >
-        <AdminClock timezone={settings.adminTimezone} />
-        <WeatherPill weather={weather} />
+        <AdminDate timezone={settings.adminTimezone} />
+        <WeatherMeta weather={weather} />
       </div>
 
       <div className={`pointer-events-auto absolute ${CORNER_RIGHT} ${CORNER_TOP}`}>
