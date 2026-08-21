@@ -18,6 +18,7 @@ export type TodaySettings = {
   refreshTime: string;
   ttsLanguage: string;
   ttsVoice: string | null;
+  pillsAutoHideEnabled: boolean;
 };
 
 export type TodayPayload = {
@@ -61,6 +62,7 @@ export async function getTodayPayload(): Promise<TodayPayload> {
       refreshTime: settings.refreshTime,
       ttsLanguage: settings.ttsLanguage,
       ttsVoice: settings.ttsVoice,
+      pillsAutoHideEnabled: settings.pillsAutoHideEnabled,
     },
     nextRefreshAt,
   };

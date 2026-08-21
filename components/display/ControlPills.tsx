@@ -16,11 +16,17 @@ import {
 import { FullscreenButton } from "./FullscreenButton";
 import { TtsButton } from "./TtsButton";
 import { UpvoteButton } from "./UpvoteButton";
+import {
+  PILL,
+  PILL_GAP,
+  PILL_ICON,
+  CORNER_BOTTOM,
+  CORNER_LEFT,
+  CORNER_RIGHT,
+  CORNER_TOP,
+} from "./pill";
 import type { TodayQuote, TodaySettings } from "@/lib/today";
 import type { TodayWeather, WeatherIconName } from "@/lib/weather";
-
-const PILL =
-  "flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2.5 font-sans text-sm text-white backdrop-blur-md transition-colors hover:bg-white/20";
 
 /* Cache the current second so getSnapshot stays stable between notifies. */
 let clockCache: { at: number; value: number } | null = null;
@@ -61,7 +67,7 @@ function AdminClock({ timezone }: { timezone: string }) {
   return (
     <div className={`${PILL} pointer-events-none tabular-nums`} aria-live="off">
       <span className="font-medium">{time}</span>
-      <span className="text-white/60">{date}</span>
+      <span className="text-[0.85em] text-white/60">{date}</span>
     </div>
   );
 }
@@ -86,10 +92,11 @@ function WeatherPill({ weather }: { weather: TodayWeather | null }) {
       className={`${PILL} pointer-events-none`}
       title={`Weather for ${weather.location}`}
     >
-      <Icon className="h-4 w-4" />
+      <Icon className={PILL_ICON} />
       <span className="font-medium">
         {weather.tempMax}° / {weather.tempMin}°
       </span>
+      <span className="text-white/85">{weather.location.split(",")[0]?.trim()}</span>
       <span className="text-white/60">{weather.condition}</span>
     </div>
   );
@@ -110,17 +117,21 @@ export function ControlPills({
 }) {
   return (
     <div className="pointer-events-none absolute inset-0 z-20">
-      <div className="absolute left-6 top-6 flex flex-wrap items-center gap-3">
+      <div
+        className={`absolute ${CORNER_LEFT} ${CORNER_TOP} flex flex-wrap items-center ${PILL_GAP}`}
+      >
         <AdminClock timezone={settings.adminTimezone} />
         <WeatherPill weather={weather} />
       </div>
 
-      <div className="pointer-events-auto absolute right-6 top-6">
+      <div className={`pointer-events-auto absolute ${CORNER_RIGHT} ${CORNER_TOP}`}>
         <FullscreenButton />
       </div>
 
       {quote && (
-        <div className="pointer-events-auto absolute bottom-6 left-6 flex items-center gap-3">
+        <div
+          className={`pointer-events-auto absolute ${CORNER_BOTTOM} ${CORNER_LEFT} flex items-center ${PILL_GAP}`}
+        >
           <TtsButton
             text={quote.content}
             language={settings.ttsLanguage}
@@ -130,9 +141,9 @@ export function ControlPills({
         </div>
       )}
 
-      <div className="pointer-events-auto absolute bottom-6 right-6">
+      <div className={`pointer-events-auto absolute ${CORNER_BOTTOM} ${CORNER_RIGHT}`}>
         <Link href="/admin" className={PILL}>
-          <Settings className="h-4 w-4" />
+          <Settings className={PILL_ICON} />
           Admin
         </Link>
       </div>

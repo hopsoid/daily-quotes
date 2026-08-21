@@ -29,6 +29,7 @@ export async function updateSettings(
   // Voice names are per-browser; the server stores the chosen string as-is.
   const ttsVoice = String(formData.get("ttsVoice") ?? "").trim() || null;
   const picsumEnabled = formData.get("picsumEnabled") === "on";
+  const pillsAutoHideEnabled = formData.get("pillsAutoHideEnabled") === "on";
 
   // Weather: resolve the location text to coordinates at save time. An
   // unchanged location keeps its stored coordinates (no geocode round-trip
@@ -65,6 +66,7 @@ export async function updateSettings(
     ttsLanguage,
     ttsVoice,
     picsumEnabled,
+    pillsAutoHideEnabled,
     weatherLocation,
     weatherLatitude,
     weatherLongitude,

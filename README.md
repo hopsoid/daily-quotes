@@ -77,7 +77,21 @@ The display shows today's high/low beside the clock when a location is
 configured in **Settings → Weather**. Data comes from
 [Open-Meteo](https://open-meteo.com) — no API key. The location text is
 geocoded on save (typos are rejected); leave it empty to hide the weather
-pill. Forecasts are cached server-side for 30 minutes.
+pill. The pill shows the configured city name beside the high/low.
+Forecasts are cached server-side for 30 minutes.
+
+## Display behavior
+
+Everything scales continuously to fill the available space: the quote box
+spans 88% of the viewport width with the font fitted by binary search, the
+author byline tracks the fitted quote size, and the pills grow with the
+viewport via `clamp()` — shrinking back to compact sizes on small screens.
+
+The clock, weather pill and corner buttons (fullscreen, Listen, upvote,
+admin) fade out after 10 seconds of inactivity; any movement brings them
+back. Uncheck **Settings → Auto-hide clock, weather and controls** to keep
+them always visible. The mouse cursor hides separately after 3 seconds
+either way.
 
 ## Scripts
 

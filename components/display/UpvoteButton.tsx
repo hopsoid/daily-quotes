@@ -2,9 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { Heart } from "lucide-react";
-
-const PILL =
-  "flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2.5 font-sans text-sm text-white backdrop-blur-md transition-colors hover:bg-white/20";
+import { PILL, PILL_ICON } from "./pill";
 
 /* Cookie lock (PRD §3C): readable client-side to restore the voted state
  * after reloads; snapshot form keeps SSR/hydration consistent. */
@@ -60,7 +58,7 @@ export function UpvoteButton({
       aria-label={isVoted ? "Already upvoted" : "Upvote quote"}
       className={`${PILL} ${isVoted ? "text-rose-300" : ""} disabled:pointer-events-none`}
     >
-      <Heart className={`h-4 w-4 ${isVoted ? "fill-rose-400 text-rose-400" : ""}`} />
+      <Heart className={`${PILL_ICON} ${isVoted ? "fill-rose-400 text-rose-400" : ""}`} />
       {count}
     </button>
   );

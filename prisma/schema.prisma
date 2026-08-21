@@ -29,6 +29,8 @@ model SystemSettings {
   ttsLanguage   String   @default("en-US")
   ttsVoice      String?
   picsumEnabled Boolean  @default(true)
+  // Unchecked keeps the clock/weather/control pill layer always visible.
+  pillsAutoHideEnabled Boolean @default(true)
   // Weather via Open-Meteo; null location hides the weather pill.
   weatherLocation  String?
   weatherLatitude  Float?

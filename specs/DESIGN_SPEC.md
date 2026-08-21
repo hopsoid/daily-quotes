@@ -15,15 +15,15 @@
 The quote auto-resizer must dynamically recalculate font sizes on mount, viewport resize, or content updates.
 
 ### Dynamic Canvas Calculations:
-1. Target Footprint: The quote bounding box must occupy maximum standard area (70% viewport width, 65% viewport height) without overflowing.
+1. Target Footprint: The quote bounding box must occupy maximum standard area (88% viewport width, 65% viewport height) without overflowing.
 2. Binary Search Scale Algorithm (JS implementation):
-   * Set minimum font size (`1rem`), maximum font size (`12rem`).
+   * Set minimum font size (`1rem`), maximum font size (`16rem`).
    * Iteratively measure container `scrollHeight` vs `clientHeight` and `scrollWidth` vs `clientWidth`.
    * Apply optimal font size dynamically in CSS pixels.
-3. Fallback Viewport Scaling (`vw` CSS rules based on character count):
-   * `< 60 characters`: `font-size: clamp(3rem, 7vw, 8rem)`
-   * `60 - 140 characters`: `font-size: clamp(2rem, 4.5vw, 5rem)`
-   * `> 140 characters`: `font-size: clamp(1.2rem, 2.8vw, 3rem)`
+3. Fallback Viewport Scaling (`vw` CSS rules based on character count, biased small so the SSR first paint never overflows):
+   * `< 60 characters`: `font-size: clamp(3rem, 7.5vw, 16rem)`
+   * `60 - 140 characters`: `font-size: clamp(2rem, 5.5vw, 12rem)`
+   * `> 140 characters`: `font-size: clamp(1.2rem, 4vw, 5.5rem)`
 
 ---
 
@@ -43,6 +43,8 @@ The quote auto-resizer must dynamically recalculate font sizes on mount, viewpor
 +-----------------------------------------------------------------------+
 
 * **Interactive Pills**: Semi-transparent backdrop blur controls (`backdrop-blur-md bg-white/10 hover:bg-white/20 border border-white/20`).
+* **Pill Scaling**: Pills scale with the viewport (text `clamp(0.875rem, 1.1vw, 2rem)`, icons `1em`, corner offsets `clamp(1.5rem, 2vw, 4rem)`) so signage on wide screens gets proportionally larger chrome.
+* **Weather Pill**: Shows the configured city name beside the daily high/low.
 * **Inactivity Idle Mode**: Hide interactive UI pills after 10 seconds of mouse inactivity for pristine digital signage display; reveal on hover or touch.
 
 ---

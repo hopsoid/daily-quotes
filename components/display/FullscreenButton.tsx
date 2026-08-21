@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Maximize, Minimize } from "lucide-react";
+import { PILL_ICON, PILL_TEXT } from "./pill";
 
 export function FullscreenButton() {
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -25,9 +26,9 @@ export function FullscreenButton() {
       type="button"
       onClick={toggle}
       aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
-      className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur-md transition-colors hover:bg-white/20"
+      className={`flex h-[clamp(2.6rem,3.2vw,5rem)] w-[clamp(2.6rem,3.2vw,5rem)] items-center justify-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur-md transition-colors hover:bg-white/20 ${PILL_TEXT}`}
     >
-      {isFullscreen ? <Minimize className="h-5 w-5" /> : <Maximize className="h-5 w-5" />}
+      {isFullscreen ? <Minimize className={PILL_ICON} /> : <Maximize className={PILL_ICON} />}
     </button>
   );
 }

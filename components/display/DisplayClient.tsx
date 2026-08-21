@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { motion } from "motion/react";
 import type { TodayPayload } from "@/lib/today";
 import { BackgroundLayer } from "./BackgroundLayer";
@@ -28,11 +28,19 @@ const POLL_INTERVAL_MS = 60_000;
 
 export function DisplayClient({ initial }: { initial: TodayPayload }) {
   const [payload, setPayload] = useState(initial);
+  const [quotePx, setQuotePx] = useState<number | null>(null);
   const { quote, background, weather, settings } = payload;
+
+  // The byline holds a fixed ratio to whatever the quote's binary search
+  // actually produced, so the two always read as one unit.
+  const handleFit = useCallback((px: number) => setQuotePx(px), []);
 
   const cursorIdle = useIdle(CURSOR_IDLE_MS);
   const pillsIdle = useIdle(PILLS_IDLE_MS);
   useWakeLock();
+
+  // `!== false` keeps auto-hide on for a stale payload predating the setting.
+  const pillsHidden = pillsIdle && settings.pillsAutoHideEnabled !== false;
 
   // Swap the quote at the admin-timezone refresh boundary without a reload
   // (PRD §3B): one precise timeout, re-armed after each fetch, plus a light
@@ -84,12 +92,22 @@ export function DisplayClient({ initial }: { initial: TodayPayload }) {
           className="relative z-10 flex h-full w-full flex-col items-center justify-center"
         >
           <motion.div variants={item}>
-            <AutoResizeQuote text={quote.content} />
+            <AutoResizeQuote text={quote.content} onFit={handleFit} />
           </motion.div>
           {quote.author && (
             <motion.p
               variants={item}
-              className="mt-4 px-6 text-center font-sans text-sm uppercase tracking-widest text-white/85 sm:text-base"
+              // clamp() is the SSR/pre-measurement fallback; inline px takes
+              // over once the quote's fit reports a size.
+              className="px-6 text-center font-sans text-[clamp(1rem,1.6vw,3.5rem)] uppercase tracking-widest text-white/85"
+              style={
+                quotePx === null
+                  ? undefined
+                  : {
+                      fontSize: `${Math.round(Math.min(56, Math.max(16, quotePx * 0.24)))}px`,
+                      marginTop: `${Math.round(Math.min(28, Math.max(8, quotePx * 0.12)))}px`,
+                    }
+              }
             >
               — {quote.author}
             </motion.p>
@@ -97,7 +115,7 @@ export function DisplayClient({ initial }: { initial: TodayPayload }) {
         </motion.div>
       ) : (
         <div className="relative z-10 flex h-full items-center justify-center px-6">
-          <p className="text-center font-sans text-sm uppercase tracking-widest text-white/60">
+          <p className="text-center font-sans text-[clamp(0.875rem,1.3vw,1.75rem)] uppercase tracking-widest text-white/60">
             No quotes yet — add some in the admin dashboard
           </p>
         </div>
@@ -105,7 +123,7 @@ export function DisplayClient({ initial }: { initial: TodayPayload }) {
 
       <div
         className={`transition-opacity duration-700 ${
-          pillsIdle ? "invisible opacity-0" : "opacity-100"
+          pillsHidden ? "invisible opacity-0" : "opacity-100"
         }`}
       >
         <ControlPills quote={quote} settings={settings} weather={weather} />

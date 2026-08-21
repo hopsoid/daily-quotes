@@ -20,6 +20,7 @@ export function SettingsForm({
     ttsLanguage: string;
     ttsVoice: string | null;
     picsumEnabled: boolean;
+    pillsAutoHideEnabled: boolean;
     weatherLocation: string | null;
     weatherUnits: string;
   };
@@ -53,6 +54,7 @@ export function SettingsForm({
     values.ttsLanguage,
     values.ttsVoice ?? "",
     values.picsumEnabled,
+    values.pillsAutoHideEnabled,
     values.weatherLocation ?? "",
     values.weatherUnits,
   ].join("|");
@@ -136,6 +138,24 @@ export function SettingsForm({
             photo from picsum.photos (no API key). Uncheck to fall back to
             built-in gradients. Uploaded and pinned backgrounds always take
             priority.
+          </span>
+        </span>
+      </label>
+
+      <label className="flex items-start gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3">
+        <input
+          type="checkbox"
+          name="pillsAutoHideEnabled"
+          defaultChecked={values.pillsAutoHideEnabled}
+          className="mt-0.5 h-4 w-4 accent-white"
+        />
+        <span className="font-sans text-sm text-white/80">
+          Auto-hide clock, weather and controls
+          <span className="mt-0.5 block text-xs text-white/50">
+            Fade the date, weather and corner buttons out after 10 seconds of
+            inactivity; any movement brings them back. Uncheck to keep them
+            always visible. The mouse cursor still hides on its own after 3
+            seconds.
           </span>
         </span>
       </label>

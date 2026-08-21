@@ -3,27 +3,34 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 const MIN_PX = 16; // 1rem
-const MAX_PX = 192; // 12rem
+const MAX_PX = 256; // 16rem
 
 /**
  * Fallback viewport scaling by character count (DESIGN_SPEC §2.3).
- * Used for the SSR'd first paint before the binary search runs.
+ * Used for the SSR'd first paint before the binary search runs — biased
+ * small so it never overflows pre-hydration; the search corrects upward.
  */
 function tierForLength(length: number): string {
-  if (length < 60) return "clamp(3rem, 7vw, 8rem)";
-  if (length <= 140) return "clamp(2rem, 4.5vw, 5rem)";
-  return "clamp(1.2rem, 2.8vw, 3rem)";
+  if (length < 60) return "clamp(3rem, 7.5vw, 16rem)";
+  if (length <= 140) return "clamp(2rem, 5.5vw, 12rem)";
+  return "clamp(1.2rem, 4vw, 5.5rem)";
 }
 
 /** useLayoutEffect without the SSR warning. */
 const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 /**
- * Quote text that fills the 70vw × 65vh footprint (DESIGN_SPEC §2.1) without
+ * Quote text that fills the 88vw × 65vh footprint (DESIGN_SPEC §2.1) without
  * overflowing: binary-search the largest px font size whose scroll dimensions
  * fit, re-running on viewport resize, content change, and font load.
  */
-export function AutoResizeQuote({ text }: { text: string }) {
+export function AutoResizeQuote({
+  text,
+  onFit,
+}: {
+  text: string;
+  onFit?: (px: number) => void;
+}) {
   const boxRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLParagraphElement>(null);
   const [fontSize, setFontSize] = useState<string>(() => tierForLength(text.length));
@@ -53,6 +60,7 @@ export function AutoResizeQuote({ text }: { text: string }) {
       }
       el.style.fontSize = `${best}px`;
       setFontSize(`${best}px`);
+      onFit?.(best);
     };
 
     compute();
@@ -64,12 +72,12 @@ export function AutoResizeQuote({ text }: { text: string }) {
       observer.disconnect();
       fontsReady?.catch(() => undefined);
     };
-  }, [text]);
+  }, [text, onFit]);
 
   return (
     <div
       ref={boxRef}
-      className="flex h-[65vh] max-h-[65vh] w-[70vw] max-w-[70vw] items-center justify-center overflow-hidden"
+      className="flex h-[65vh] max-h-[65vh] w-[88vw] max-w-[88vw] items-center justify-center overflow-hidden"
     >
       <p
         ref={textRef}

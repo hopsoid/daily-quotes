@@ -2,9 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Headphones } from "lucide-react";
-
-const PILL =
-  "flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2.5 font-sans text-sm text-white backdrop-blur-md transition-colors hover:bg-white/20 disabled:pointer-events-none";
+import { PILL, PILL_ICON } from "./pill";
 
 /** SSR renders unsupported (false); hydration reveals real support. */
 const subscribeNoop = () => () => undefined;
@@ -190,15 +188,15 @@ export function TtsButton({
         type="button"
         onClick={toggle}
         aria-label={speaking ? "Stop reading aloud" : "Read quote aloud"}
-        className={`${PILL} ${speaking ? "bg-white/20" : ""}`}
+        className={`${PILL} ${speaking ? "bg-white/20" : ""} disabled:pointer-events-none`}
       >
-        <Headphones className={`h-4 w-4 ${speaking ? "animate-pulse" : ""}`} />
+        <Headphones className={`${PILL_ICON} ${speaking ? "animate-pulse" : ""}`} />
         {speaking ? "Stop" : "Listen"}
       </button>
       {error && (
         <span
           role="alert"
-          className="rounded-full border border-rose-400/30 bg-rose-400/10 px-3 py-2 font-sans text-xs text-rose-200"
+          className="rounded-full border border-rose-400/30 bg-rose-400/10 px-[clamp(0.75rem,0.9vw,1.5rem)] py-[clamp(0.5rem,0.6vw,1rem)] font-sans text-[clamp(0.75rem,0.9vw,1.5rem)] text-rose-200"
         >
           {error}
         </span>
